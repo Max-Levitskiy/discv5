@@ -776,15 +776,16 @@ impl Handler {
     /// considered failed. If it succeeds, we notify the application.
     fn verify_enr(&self, enr: &Enr, node_address: &NodeAddress) -> bool {
         // If the ENR does not match the observed IP addresses, we consider the Session
-        // failed.
+        // failed. Port equality dropped to tolerate port-randomizing NAT (Azure NAT GW,
+        // LB outbound rules). See ADI-Stack-Server design doc 2026-04-29.
         enr.node_id() == node_address.node_id
             && match node_address.socket_addr {
                 SocketAddr::V4(socket_addr) => enr
                     .udp4_socket()
-                    .is_none_or(|advertized_addr| socket_addr == advertized_addr),
+                    .is_none_or(|advertized_addr| socket_addr.ip() == advertized_addr.ip()),
                 SocketAddr::V6(socket_addr) => enr
                     .udp6_socket()
-                    .is_none_or(|advertized_addr| socket_addr == advertized_addr),
+                    .is_none_or(|advertized_addr| socket_addr.ip() == advertized_addr.ip()),
             }
     }
 
